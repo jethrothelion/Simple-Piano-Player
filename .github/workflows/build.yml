@@ -57,7 +57,8 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       # What Qt loads at run time, which Nuitka has to find to bundle, and
-      # PortAudio, which the Linux build uses from the system.
+      # PortAudio, which the Linux build uses from the system. FUSE is for
+      # the tool that makes the AppImage, itself an AppImage.
       - name: Install system libraries (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -67,7 +68,8 @@ jobs:
             libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
             libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
-            libwayland-client0 libwayland-cursor0 libwayland-egl1
+            libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+            libfuse2t64
 
       - name: Install the project and Nuitka
         run: python -m pip install -e ".[package]"
@@ -78,7 +80,12 @@ jobs:
         run: |
           echo "VERSION=$(python -c 'from importlib.metadata import version; print(version("pianoplayer"))')" >> "$GITHUB_ENV"
 
+      # app-dist is the standalone folder on Linux and Windows and an .app
+      # bundle on macOS. It is also what makes Nuitka use the Linux icon.
       - name: Build
+        env:
+          # Lets the AppImage tool run unpacked where FUSE will not mount.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           extra=()
           case "$RUNNER_OS" in
@@ -99,7 +106,6 @@ jobs:
               ;;
             macOS)
               extra+=(
-                --macos-create-app-bundle
                 --macos-app-icon=packaging/icon.icns
                 "--macos-app-name=$PRODUCT"
                 "--macos-app-version=$VERSION"
@@ -110,7 +116,7 @@ jobs:
               ;;
           esac
           python -m nuitka \
-            --mode=standalone \
+            --mode=app-dist \
             --python-flag=-m \
             --enable-plugin=pyside6 \
             --include-data-files=Assets/Images/icon.png=Assets/Images/icon.png \
@@ -139,6 +145,34 @@ jobs:
           esac
           "$program" --check
           mkdir -p out
+
+      # The setup .exe is its own program, so the folder passing its check
+      # says nothing about it: it is run here the way a person would run
+      # it, into the place it picks, and what it left is compared with what
+      # it was given. A file it could not write is named, and fails the job.
+      - name: Check the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem build\*-setup.exe | Select-Object -First 1
+          $built = (Resolve-Path build\PianoPlayer.dist).Path
+          $installed = Join-Path $env:LOCALAPPDATA "Programs\$env:PRODUCT"
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          if (-not (Test-Path $installed)) { throw "nothing was installed at $installed" }
+          $missing = Get-ChildItem $built -Recurse -File |
+            ForEach-Object { $_.FullName.Substring($built.Length + 1) } |
+            Where-Object { -not (Test-Path -LiteralPath (Join-Path $installed $_)) }
+          if ($missing) {
+            "The installer left out $(@($missing).Count) files:"
+            $missing | Select-Object -First 40
+            "What is there instead:"
+            Get-ChildItem $installed | Format-Table Mode, Name
+            icacls $installed
+            if (Test-Path "$installed\Assets") { icacls "$installed\Assets" /T | Select-Object -First 20 }
+            exit 1
+          }
+          & "$installed\PianoPlayer.exe" --check | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "the installed copy failed its check" }
 
       # Nuitka has no .deb of its own, so one is laid out by hand: the
       # build under /opt, and the launcher, desktop file and icon where the
