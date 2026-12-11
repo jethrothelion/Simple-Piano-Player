@@ -1,0 +1,106 @@
+# Simple Piano Player
+
+A simple sound player for midi keyboards using SFZ format instruments. 
+
+a front for SFZ instruments: the sampler, the knobs and the keyboard
+are the app, and the sound is whichever SFZ is loaded. 
+Splendid Grand Pianom(small 10mb instrument) ships with it, 
+so there is a piano the moment it opens, 
+
+can input other SFZs by putting them in folder
+opens folder to input instruments in UI via *Settings > Instrument*.
+
+## What it does
+
+* **Plays** from a MIDI keyboard, the typing keyboard or the mouse, with
+  the pedal, the pitch wheel and the mod wheel all live.
+* **Shows** what is played: a keyboard sized to the device, and a lane
+  above it where held notes rise as bars.
+* **Shapes the sound** with a row of knobs -- pitch, octave, reverb,
+  chorus, delay, attack, release, tone, saturation, tune and volume --
+  which can be saved as presets and driven from the keyboard's own
+  controllers.
+* **Records** to a MIDI file, and keeps the last minute of playing whether
+  or not Record was pressed, so a take is never lost.
+* **Plays MIDI files** back on the keyboard, with pause and seek.
+* **Keeps time** with a metronome, at the tempo recordings are written at.
+
+## Getting it
+
+Each release has, ready to run with no Python installed:
+
+| System | Download |
+|---|---|
+| Linux | an `.AppImage`, a `.deb`, or the plain folder as a `.tar.gz` |
+| Windows | a `-setup.exe` installer, or the plain folder as a `.zip` |
+| macOS (Apple Silicon) | the app in a `.zip` |
+
+The plain folder runs from wherever it is unpacked. On Linux the AppImage
+and the folder use the system's PortAudio, and are silent without it
+(`libportaudio2` on Debian and Ubuntu, `portaudio` on Arch and Fedora); the
+`.deb` brings it along. The builds are not signed, so Windows and macOS
+ask before running them the first time.
+
+## Running from source
+
+It needs Python 3.12 or newer.
+
+```console
+$ python -m venv .venv
+$ .venv/bin/pip install -e ".[dev]"
+```
+
+On Windows the programs are under `.venv\Scripts\` rather than `.venv/bin/`.
+Then:
+
+```console
+$ .venv/bin/pianoplayer
+```
+
+or, equivalently:
+
+```console
+$ .venv/bin/python -m pianoplayer
+```
+
+To list the visible MIDI ports without starting the UI:
+
+```console
+$ .venv/bin/python -c "from pianoplayer import midi; print(*midi.list_devices(), sep='\n')"
+```
+
+## Documentation
+
+The rest is in [`docs/`](docs/):
+
+* [Using it](docs/instructions.md) -- instruments and adding any other SFZ,
+  the typing keyboard, the wheels, knobs and presets, buttons and shortcuts,
+  recording, the metronome, and playing MIDI files.
+* [How it is made](docs/internals.md) -- the windows and the note lane, the
+  SFZ parser and which opcodes the sampler plays, every effect, and what
+  each file is.
+* [Packaging](packaging/README.md) -- building the standalone executable
+  with Nuitka. `.github/workflows/build.yml` runs that build on Linux,
+  Windows and macOS when a tag like `v1.0.0` is pushed, and puts the
+  downloads listed under "Getting it" on a GitHub release. `pianoplayer
+  --check` says whether a build has everything it ships with.
+
+## Development
+
+```console
+$ .venv/bin/ruff check src tests
+$ .venv/bin/ruff format src tests
+```
+
+```console
+$ .venv/bin/python -m pytest tests/ -q
+```
+
+What the less obvious tests measure is in
+[docs/internals.md](docs/internals.md#tests).
+
+## License
+
+PianoPlayer is released into the public domain under the
+[Unlicense](LICENSE): do anything with it. Splendid Grand Piano, the
+bundled instrument, is public domain too, with no attribution asked.

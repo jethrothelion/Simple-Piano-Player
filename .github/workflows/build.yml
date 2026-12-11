@@ -1,0 +1,221 @@
+# Builds the standalone app with Nuitka on Linux, Windows and macOS.
+# packaging/README.md explains the build itself; this runs it three times.
+#
+# It runs when a tag like v1.0.0 is pushed, and by hand from the Actions
+# tab. Every run keeps what it built as artifacts; a tag also puts them on
+# a GitHub release. Each platform gives the standalone folder, archived,
+# and Linux and Windows something to install besides: an AppImage and a
+# .deb, and a setup .exe.
+
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      # One platform failing says nothing about the other two.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+            target: linux-x86_64
+          - name: Windows
+            os: windows-latest
+            target: windows-x86_64
+          - name: macOS
+            os: macos-latest
+            target: macos-arm64
+    defaults:
+      run:
+        # Git's bash on Windows too, so one script serves all three.
+        shell: bash
+    env:
+      # What the build says it is, wherever a system shows such things.
+      PRODUCT: Simple Piano Player
+      SUMMARY: Browse MIDI devices and play piano parts through them
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # 3.12 is the newest Python every dependency has a ready-made wheel
+      # for: python-rtmidi would otherwise be compiled from C++ here.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # What Qt loads at run time, which Nuitka has to find to bundle, and
+      # PortAudio, which the Linux build uses from the system.
+      - name: Install system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libportaudio2 libegl1 libgl1 libfontconfig1 libdbus-1-3 \
+            libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1
+
+      - name: Install the project and Nuitka
+        run: python -m pip install -e ".[package]"
+
+      # The one version number, from pyproject.toml, for the build's own
+      # details and for the .deb.
+      - name: Read the version
+        run: |
+          echo "VERSION=$(python -c 'from importlib.metadata import version; print(version("pianoplayer"))')" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          extra=()
+          case "$RUNNER_OS" in
+            Linux)
+              extra+=(
+                --linux-app-icon=Assets/Images/icon.png
+                --linux-app-license=Unlicense
+                --linux-create-installer
+              )
+              ;;
+            Windows)
+              extra+=(
+                --windows-console-mode=disable
+                --windows-icon-from-ico=packaging/icon.ico
+                --windows-create-installer
+                --windows-installer-shortcuts=desktop,start-menu
+              )
+              ;;
+            macOS)
+              extra+=(
+                --macos-create-app-bundle
+                --macos-app-icon=packaging/icon.icns
+                "--macos-app-name=$PRODUCT"
+                "--macos-app-version=$VERSION"
+                --macos-app-category-type=public.app-category.music
+                --macos-signed-app-name=io.github.pianoplayer.PianoPlayer
+                "--macos-app-protected-resource=NSMicrophoneUsageDescription:PianoPlayer does not record; macOS asks this of any app that opens an audio device."
+              )
+              ;;
+          esac
+          python -m nuitka \
+            --mode=standalone \
+            --python-flag=-m \
+            --enable-plugin=pyside6 \
+            --include-data-files=Assets/Images/icon.png=Assets/Images/icon.png \
+            --include-data-dir=Assets/Samples/SplendidGrandPiano=Assets/Samples/SplendidGrandPiano \
+            --output-dir=build \
+            --output-folder-name=PianoPlayer \
+            --output-filename=PianoPlayer \
+            --assume-yes-for-downloads \
+            --company-name=jethrothelion \
+            "--product-name=$PRODUCT" \
+            "--file-description=$SUMMARY" \
+            "--file-version=$VERSION" \
+            "--product-version=$VERSION" \
+            "${extra[@]}" \
+            src/pianoplayer
+
+      # The build's own account of whether it has its samples and can
+      # decode and sound them. A build that fails this is not kept.
+      - name: Check the build
+        # Also makes out/, where everything to be kept is gathered.
+        run: |
+          case "$RUNNER_OS" in
+            Windows) program=build/PianoPlayer.dist/PianoPlayer.exe ;;
+            macOS)   program=build/PianoPlayer.app/Contents/MacOS/PianoPlayer ;;
+            *)       program=build/PianoPlayer.dist/PianoPlayer ;;
+          esac
+          "$program" --check
+          mkdir -p out
+
+      # Nuitka has no .deb of its own, so one is laid out by hand: the
+      # build under /opt, and the launcher, desktop file and icon where the
+      # system looks for them. Installing it brings PortAudio, which the
+      # Linux build does not carry.
+      - name: Make the .deb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          root=build/deb
+          mkdir -p "$root/DEBIAN" "$root/opt" "$root/usr/bin" \
+            "$root/usr/share/applications" \
+            "$root/usr/share/icons/hicolor/1024x1024/apps"
+          cp -r build/PianoPlayer.dist "$root/opt/pianoplayer"
+          ln -s /opt/pianoplayer/PianoPlayer "$root/usr/bin/pianoplayer"
+          cp packaging/io.github.pianoplayer.PianoPlayer.desktop \
+            "$root/usr/share/applications/"
+          cp Assets/Images/icon.png \
+            "$root/usr/share/icons/hicolor/1024x1024/apps/io.github.pianoplayer.PianoPlayer.png"
+          cat > "$root/DEBIAN/control" <<EOF
+          Package: simple-piano-player
+          Version: $VERSION
+          Architecture: amd64
+          Maintainer: jethrothelion <jethrothelion@gmail.com>
+          Section: sound
+          Priority: optional
+          Depends: libportaudio2, libasound2t64 | libasound2, libegl1, libgl1, libfontconfig1, libdbus-1-3, libxkbcommon-x11-0, libxcb-cursor0
+          Description: $PRODUCT
+           $SUMMARY.
+          EOF
+          dpkg-deb --build --root-owner-group "$root" "out/PianoPlayer-${{ matrix.target }}.deb"
+
+      # Archived here rather than left to the artifact upload, which drops
+      # the executable bit a Linux or macOS program needs to start.
+      - name: Archive
+        run: |
+          name="PianoPlayer-${{ matrix.target }}"
+          case "$RUNNER_OS" in
+            Windows)
+              mv build/*-setup.exe "out/$name-setup.exe"
+              mv build/PianoPlayer.dist build/PianoPlayer
+              (cd build && 7z a "../out/$name.zip" PianoPlayer)
+              ;;
+            macOS)
+              ditto -c -k --keepParent build/PianoPlayer.app "out/$name.zip"
+              ;;
+            *)
+              mv build/*.AppImage "out/$name.AppImage"
+              mv build/PianoPlayer.dist build/PianoPlayer
+              tar -czf "out/$name.tar.gz" -C build PianoPlayer
+              ;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PianoPlayer-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    # Only for a tag, and only if all three built and passed their check.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: archives
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" archives/* \
+            --title "PianoPlayer $GITHUB_REF_NAME" \
+            --generate-notes

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Simple Piano Player
+Comment=Play a MIDI keyboard through sampled instruments
+Exec=pianoplayer %f
+Icon=io.github.pianoplayer.PianoPlayer
+Terminal=false
+Categories=AudioVideo;Audio;Music;Midi;
+MimeType=audio/x-sfz;
+StartupWMClass=pianoplayer

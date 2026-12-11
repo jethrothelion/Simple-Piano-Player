@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pianoplayer"
+version = "1.0.0"
+description = "Browse MIDI devices and play piano parts through them"
+readme = "README.md"
+license = "Unlicense"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.7",
+    "python-rtmidi>=1.5",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "sounddevice>=0.4",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "pytest>=8.0"]
+# What building the executable needs: see packaging/README.md.
+package = ["nuitka>=4.4", "patchelf; sys_platform == 'linux'"]
+
+[project.gui-scripts]
+pianoplayer = "pianoplayer.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+src = ["src"]
+line-length = 88
+target-version = "py312"
+# The README's code blocks are laid out to be read as prose, not reformatted.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "D",    # pydocstyle
+    "ANN",  # flake8-annotations
+    "RUF",
+]
+ignore = [
+    "D105",  # magic methods are described by the class docstring
+    "D107",  # __init__ is described by the class docstring
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are read top to bottom; annotating every fixture and helper, and
+# docstringing every assertion, costs more than it explains.
+"tests/**" = ["ANN", "D100", "D103", "SLF001"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
