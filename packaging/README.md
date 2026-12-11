@@ -92,6 +92,16 @@ What the job adds to the command above, and what comes out:
   `APPIMAGE_EXTRACT_AND_RUN=1`. A `.deb` is then laid out by hand, since Nuitka has none: the
   folder under `/opt/pianoplayer`, a `pianoplayer` launcher, and the
   desktop file and icon from this folder. Installing it brings PortAudio.
+* **Linux, by hand** -- the `.tar.gz` carries `install.sh` and the desktop
+  file from this folder. Run from the unpacked folder, the script copies
+  it to `~/.local/share/simple-piano-player`, links `~/.local/bin/pianoplayer`
+  to it, and installs the menu entry and icon, all without root;
+  `--uninstall` removes exactly those.
+* **Arch** -- `arch/PKGBUILD` packages that same `.tar.gz` from a release:
+  the folder under `/opt/simple-piano-player`, the launcher, menu entry and
+  icon, depending on `portaudio`. `makepkg -si` there installs it. For a
+  new release set `pkgver` and run `updpkgsums`; the checksum is `SKIP`
+  until a release with this archive exists to take one from.
 * **Windows** -- `--windows-create-installer` makes a setup `.exe` that
   offers desktop and Start menu shortcuts. It is built with
   `--windows-installer-mode=user`: for one person, under

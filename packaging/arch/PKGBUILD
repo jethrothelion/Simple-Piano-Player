@@ -1,0 +1,53 @@
+# Maintainer: jethrothelion <jethrothelion@gmail.com>
+#
+# Packages the Linux build a release already carries, rather than building
+# one: the folder goes under /opt, with a `pianoplayer` command, a menu
+# entry and its icon where the system looks for them.
+#
+#     makepkg -si          build the package and install it
+#     pacman -R simple-piano-player-bin
+#
+# For a new release: set pkgver, then `updpkgsums` to fill in the checksum.
+
+pkgname=simple-piano-player-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Play a MIDI keyboard through SFZ sampled instruments"
+arch=('x86_64')
+url="https://github.com/jethrothelion/Simple-Piano-Player"
+license=('Unlicense')
+# What the build uses from the system rather than carrying: PortAudio and
+# ALSA for sound and MIDI, and what Qt loads to draw a window.
+depends=(
+    'portaudio'
+    'alsa-lib'
+    'fontconfig'
+    'libglvnd'
+    'dbus'
+    'libxkbcommon-x11'
+    'xcb-util-cursor'
+    'hicolor-icon-theme'
+)
+provides=('simple-piano-player')
+conflicts=('simple-piano-player')
+# Already compiled and stripped as far as it should be: Nuitka's output
+# does not survive being stripped again.
+options=('!strip' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/PianoPlayer-linux-x86_64.tar.gz")
+sha256sums=('SKIP')
+
+_app_id=io.github.pianoplayer.PianoPlayer
+
+package() {
+    install -d "$pkgdir/opt/simple-piano-player" "$pkgdir/usr/bin"
+    cp -a "$srcdir/PianoPlayer/." "$pkgdir/opt/simple-piano-player/"
+    # For installing by hand from the archive; pacman is doing that here.
+    rm -f "$pkgdir/opt/simple-piano-player/install.sh" \
+        "$pkgdir/opt/simple-piano-player/$_app_id.desktop"
+
+    ln -s /opt/simple-piano-player/PianoPlayer "$pkgdir/usr/bin/pianoplayer"
+    install -Dm644 "$srcdir/PianoPlayer/$_app_id.desktop" \
+        "$pkgdir/usr/share/applications/$_app_id.desktop"
+    install -Dm644 "$srcdir/PianoPlayer/Assets/Images/icon.png" \
+        "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/$_app_id.png"
+}

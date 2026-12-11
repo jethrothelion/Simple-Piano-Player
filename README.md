@@ -41,6 +41,12 @@ and the folder use the system's PortAudio, and are silent without it
 `.deb` brings it along. The builds are not signed, so Windows and macOS
 ask before running them the first time.
 
+On Linux the plain folder can also install itself, with a menu entry and
+no root: unpack the `.tar.gz` and run `./install.sh` inside it
+(`./install.sh --uninstall` takes it away again). On Arch,
+`packaging/arch/PKGBUILD` makes a pacman package of the same folder:
+`makepkg -si` in that directory.
+
 ## Running from source
 
 It needs Python 3.12 or newer.

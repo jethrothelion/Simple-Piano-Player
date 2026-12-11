@@ -241,6 +241,12 @@ jobs:
             *)
               mv build/*.AppImage "out/$name.AppImage"
               mv build/PianoPlayer.dist build/PianoPlayer
+              # What installs the folder: by hand with install.sh, or as
+              # an Arch package, which takes the menu entry from here too.
+              cp packaging/install.sh \
+                packaging/io.github.pianoplayer.PianoPlayer.desktop \
+                build/PianoPlayer/
+              chmod +x build/PianoPlayer/install.sh
               tar -czf "out/$name.tar.gz" -C build PianoPlayer
               ;;
           esac
