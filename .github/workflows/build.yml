@@ -107,6 +107,9 @@ jobs:
             macOS)
               extra+=(
                 --macos-app-icon=packaging/icon.icns
+                # sounddevice ships PortAudio for Windows in its macOS
+                # wheel too, and Nuitka cannot put those into a Mac build.
+                "--noinclude-dlls=_sounddevice_data/portaudio-binaries/*.dll"
                 "--macos-app-name=$PRODUCT"
                 "--macos-app-version=$VERSION"
                 --macos-app-category-type=public.app-category.music
@@ -150,15 +153,25 @@ jobs:
       # says nothing about it: it is run here the way a person would run
       # it, into the place it picks, and what it left is compared with what
       # it was given. A file it could not write is named, and fails the job.
+      # Where it picks depends on who runs it -- for everyone under Program
+      # Files, or for one person under their own folder -- so it is asked
+      # of the registry, where the installer writes it down.
       - name: Check the installer (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $setup = Get-ChildItem build\*-setup.exe | Select-Object -First 1
           $built = (Resolve-Path build\PianoPlayer.dist).Path
-          $installed = Join-Path $env:LOCALAPPDATA "Programs\$env:PRODUCT"
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          if (-not (Test-Path $installed)) { throw "nothing was installed at $installed" }
+          $installed = 'HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node' |
+            ForEach-Object { Join-Path $_ "jethrothelion\$env:PRODUCT" } |
+            Where-Object { Test-Path $_ } |
+            ForEach-Object { (Get-ItemProperty $_).InstallDir } |
+            Select-Object -First 1
+          if (-not $installed -or -not (Test-Path $installed)) {
+            throw "the installer did not say where it installed, or nothing is there: '$installed'"
+          }
+          "Installed at $installed"
           $missing = Get-ChildItem $built -Recurse -File |
             ForEach-Object { $_.FullName.Substring($built.Length + 1) } |
             Where-Object { -not (Test-Path -LiteralPath (Join-Path $installed $_)) }
