@@ -93,7 +93,14 @@ What the job adds to the command above, and what comes out:
   folder under `/opt/pianoplayer`, a `pianoplayer` launcher, and the
   desktop file and icon from this folder. Installing it brings PortAudio.
 * **Windows** -- `--windows-create-installer` makes a setup `.exe` that
-  offers desktop and Start menu shortcuts.
+  offers desktop and Start menu shortcuts. It is built with
+  `--windows-installer-mode=user`: for one person, under
+  `AppData\Local\Programs`, with no admin prompt. Nuitka 4.4's default,
+  `multiuser`, is broken -- it never sets an install folder, so the program
+  is written to the root of the drive and every subfolder fails with
+  "error opening file for writing". The job installs the setup `.exe` it
+  made and compares what landed with what was built, so this cannot come
+  back unnoticed.
 * **Every platform** -- the folder itself, archived: `.tar.gz` on Linux,
   `.zip` on Windows and, holding the `.app`, on macOS.
 

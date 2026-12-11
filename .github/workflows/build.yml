@@ -102,6 +102,15 @@ jobs:
                 --windows-icon-from-ico=packaging/icon.ico
                 --windows-create-installer
                 --windows-installer-shortcuts=desktop,start-menu
+                # For one person, under their own folder, with no admin
+                # prompt. Nuitka's default mode, which asks "everyone or
+                # just me", never works out an install folder at all: the
+                # program lands in the root of the drive and every
+                # subfolder fails with "error opening file for writing".
+                --windows-installer-mode=user
+                # The uninstaller removes the whole install folder, so it
+                # is not one the person installing gets to point elsewhere.
+                --windows-installer-no-user-change-install-dir
               )
               ;;
             macOS)
@@ -153,9 +162,7 @@ jobs:
       # says nothing about it: it is run here the way a person would run
       # it, into the place it picks, and what it left is compared with what
       # it was given. A file it could not write is named, and fails the job.
-      # Where it picks depends on who runs it -- for everyone under Program
-      # Files, or for one person under their own folder -- so it is asked
-      # of the registry, where the installer writes it down.
+      # Where it picked is asked of the registry, where it writes it down.
       - name: Check the installer (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
