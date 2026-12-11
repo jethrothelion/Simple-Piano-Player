@@ -134,7 +134,11 @@ class MainWindow(QMainWindow):
         heading = QLabel("MIDI Input Devices")
         heading.setStyleSheet("font-size: 16px; font-weight: bold;")
 
-        hint = QLabel("Select a device to open its piano roll.")
+        hint = QLabel(
+            "Select a device to open its piano roll. With none connected, "
+            "the keyboard can still be opened and played from this computer."
+        )
+        hint.setWordWrap(True)
         hint.setStyleSheet("color: gray;")
 
         self.backend_label = QLabel()
@@ -408,8 +412,13 @@ class MainWindow(QMainWindow):
 
         devices = midi.list_inputs()
         if not devices:
-            placeholder = QListWidgetItem("No MIDI input devices found")
-            placeholder.setFlags(Qt.ItemFlag.NoItemFlags)
+            # Not a dead end: the keyboard opens without a device, to be
+            # played from the typing keyboard and the mouse.
+            placeholder = QListWidgetItem(
+                "No MIDI input devices found -- click to play with the "
+                "computer keyboard and mouse"
+            )
+            placeholder.setData(Qt.ItemDataRole.UserRole, midi.NO_DEVICE)
             self.device_list.addItem(placeholder)
             self.statusBar().showMessage("No MIDI input devices found")
             return

@@ -12,7 +12,11 @@ What the app does from the player's side is in [instructions.md](instructions.md
 
 The browser lists MIDI **inputs** only. Selecting one opens a `PlayerWindow`
 for that device, with a gear button in the top right that opens the settings
-window; **File → Settings…** in the browser opens the same window. Settings
+window; **File → Settings…** in the browser opens the same window. With no
+device connected the list's one line can be clicked instead: it opens the
+same window with no port behind it (`midi.NO_DEVICE`) and the typing
+keyboard switched on, to be played from the computer's keys and the mouse.
+Settings
 apply live and are remembered between runs via `QSettings`. Piano roll
 changes made from the browser's copy reach every open piano window, except
 that each keeps the key range it detected for its device.

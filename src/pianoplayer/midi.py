@@ -113,6 +113,12 @@ class MidiDevice:
         return f"[{self.direction}] {self.name}"
 
 
+#: Stands in for a device when a keyboard is opened without one, to be
+#: played from the typing keyboard and the mouse. It names no port, so
+#: none is opened for it.
+NO_DEVICE = MidiDevice("Computer keyboard", "none")
+
+
 @dataclass(frozen=True)
 class NoteEvent:
     """A key going down or coming up."""

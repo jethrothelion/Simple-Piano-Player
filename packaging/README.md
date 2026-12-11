@@ -10,7 +10,7 @@ line tools on macOS, Visual Studio's Build Tools on Windows.
 ```sh
 pip install -e ".[package]"            # once: installs Nuitka
 python -m nuitka \
-  --mode=standalone \
+  --mode=app-dist \
   --python-flag=-m \
   --enable-plugin=pyside6 \
   --include-data-files=Assets/Images/icon.png=Assets/Images/icon.png \
@@ -24,9 +24,12 @@ python -m nuitka \
 Run it from the top of the project. It takes a few minutes; installing
 `ccache` makes the next one quicker. What each line is for:
 
-* `--mode=standalone` builds a folder rather than a single file. A single
-  file unpacks itself to a temporary folder on every start, which for an
-  app carrying tens of megabytes of samples is a slow start every time.
+* `--mode=app-dist` builds a folder rather than a single file -- on macOS,
+  an `.app` bundle, which is what gets the icon in the Dock and Finder. A
+  single file unpacks itself to a temporary folder on every start, which
+  for an app carrying tens of megabytes of samples is a slow start every
+  time. The older `--macos-create-app-bundle` cannot be given beside
+  `--mode`; Nuitka refuses the pair.
 * `--python-flag=-m` runs the package the way `python -m pianoplayer` does.
 * `--enable-plugin=pyside6` brings the parts of Qt the app uses, and only
   those.
@@ -42,8 +45,7 @@ Windows and macOS each want a few more, before `src/pianoplayer`:
 --windows-console-mode=disable
 --windows-icon-from-ico=packaging/icon.ico
 
-# macOS: an .app bundle, which is what gets the icon in the Dock and Finder
---macos-create-app-bundle
+# macOS: what the .app bundle shows and calls itself
 --macos-app-icon=packaging/icon.icns
 --macos-app-name=PianoPlayer
 --macos-signed-app-name=io.github.pianoplayer.PianoPlayer
@@ -85,7 +87,9 @@ What the job adds to the command above, and what comes out:
   `--file-description` and the two `--...-version` flags, the version read
   from `pyproject.toml`. Windows shows them under a file's Properties.
 * **Linux** -- `--linux-create-installer` makes an AppImage beside the
-  folder. A `.deb` is then laid out by hand, since Nuitka has none: the
+  folder. The tool that makes it is an AppImage itself and needs FUSE,
+  which a CI runner lacks: the job installs `libfuse2t64` and sets
+  `APPIMAGE_EXTRACT_AND_RUN=1`. A `.deb` is then laid out by hand, since Nuitka has none: the
   folder under `/opt/pianoplayer`, a `pianoplayer` launcher, and the
   desktop file and icon from this folder. Installing it brings PortAudio.
 * **Windows** -- `--windows-create-installer` makes a setup `.exe` that

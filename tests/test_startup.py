@@ -181,6 +181,35 @@ def test_picking_another_after_a_failure_is_tried_afresh(library, loads, warned)
     window.close()
 
 
+def test_with_no_device_the_keyboard_still_opens(library, loads, monkeypatch):
+    monkeypatch.setattr(midi, "list_inputs", lambda: [])
+    browser = MainWindow(instrument=library / "Grand.sfz")
+    assert browser.device_list.count() == 1
+
+    window = open_keyboard(browser)
+    assert window.device == midi.NO_DEVICE
+    assert window._engine is browser.engine is not None
+    assert window._typing_enabled
+
+    # Clicked again, it is the same window brought forward, not a second.
+    assert open_keyboard(browser) is window
+    assert len(browser._player_windows) == 1
+    window.close()
+
+
+def test_a_keyboard_with_no_device_opens_no_port(monkeypatch):
+    opened = []
+    monkeypatch.setattr(midi, "open_input", lambda *args: opened.append(args))
+    window = PlayerWindow(midi.NO_DEVICE)
+    assert opened == []
+    assert window._port is None
+    assert "typing keyboard or the mouse" in window.statusBar().currentMessage()
+
+    window.piano_roll.note_on(60, 100)
+    window.piano_roll.note_off(60)
+    window.close()
+
+
 def test_with_nothing_asked_for_the_remembered_instrument_waits(library, loads):
     loader.remember_instrument(library / "Upright.sfz")
     browser = MainWindow()

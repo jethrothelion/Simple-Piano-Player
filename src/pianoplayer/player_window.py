@@ -709,7 +709,11 @@ class PlayerWindow(QMainWindow):
         self._create_toolbar()
         self.apply_shortcuts(shortcuts.load())
         self._apply_tempo()
-        self.set_typing_enabled(self.buttons.is_checked("typing"))
+        # With no device the typing keyboard is half of what there is to
+        # play with, so it starts on whatever it was left at.
+        self.set_typing_enabled(
+            self.buttons.is_checked("typing") or device == midi.NO_DEVICE
+        )
         self._apply_all_knobs()
         self._open_port()
 
@@ -1206,7 +1210,13 @@ class PlayerWindow(QMainWindow):
         heard as soon as the event loop comes round rather than at the next
         tick. Queued, because the port says so from a thread of its own and
         everything `poll_midi` touches belongs to this one.
+
+        A window opened with no device has no port to open, and says what
+        there is to play with instead.
         """
+        if self._device == midi.NO_DEVICE:
+            self.statusBar().showMessage(self._idle_message())
+            return
         self._midi_arrived.connect(self.poll_midi, Qt.ConnectionType.QueuedConnection)
         try:
             self._port = midi.open_input(self._device.name, self._midi_arrived.emit)
@@ -1330,6 +1340,8 @@ class PlayerWindow(QMainWindow):
         if self.player.playing and self.player.path is not None:
             doing = "Paused" if self.player.paused else "Playing"
             return f"{doing} {self.player.path.name}"
+        if self._device == midi.NO_DEVICE:
+            return "No MIDI device: play with the typing keyboard or the mouse"
         return f"Listening to {self._device.name}"
 
     # -- playing a file ----------------------------------------------------

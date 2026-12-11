@@ -4,7 +4,7 @@ A simple sound player for midi keyboards using SFZ format instruments.
 
 a front for SFZ instruments: the sampler, the knobs and the keyboard
 are the app, and the sound is whichever SFZ is loaded. 
-Splendid Grand Pianom(small 10mb instrument) ships with it, 
+Splendid Grand Pianom(small 75mb instrument) ships with it, 
 so there is a piano the moment it opens, 
 
 can input other SFZs by putting them in folder
