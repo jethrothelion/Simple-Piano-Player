@@ -1,33 +1,32 @@
 # Simple Piano Player
 
-A simple sound player for midi keyboards using SFZ format instruments. 
+A simple sound player for MIDI keyboards using SFZ format instruments.
 
-a front for SFZ instruments: the sampler, the knobs and the keyboard
-are the app, and the sound is whichever SFZ is loaded. 
-Splendid Grand Pianom(small 75mb instrument) ships with it, 
-so there is a piano the moment it opens, 
+A front for SFZ instruments: the sampler, the knobs and the keyboard
+are the app, and the sound is whichever SFZ is loaded.
+Splendid Grand Piano (a small 75 MB instrument) ships with it,
+so there is a piano the moment it opens.
 
-can input other SFZs by putting them in folder
-opens folder to input instruments in UI via *Settings > Instrument*.
+Other SFZs can be added by putting them in the instruments folder,
+which opens from the UI via *Settings > Instrument*.
+
+![Picture of app](Assets/Images/showcase.png)
 
 ## What it does
 
-* **Plays** from a MIDI keyboard, the typing keyboard or the mouse, with
-  the pedal, the pitch wheel and the mod wheel all live.
-* **Shows** what is played: a keyboard sized to the device, and a lane
-  above it where held notes rise as bars.
+* **Plays** from a MIDI keyboard, the typing keyboard or the mouse, pedal support, the pitch wheel and the mod wheel all work.
+* **Shows** what is played: auto detect keyboard size, a lane above the piano roll where notes visualize.
 * **Shapes the sound** with a row of knobs -- pitch, octave, reverb,
   chorus, delay, attack, release, tone, saturation, tune and volume --
   which can be saved as presets and driven from the keyboard's own
   controllers.
-* **Records** to a MIDI file, and keeps the last minute of playing whether
-  or not Record was pressed, so a take is never lost.
-* **Plays MIDI files** back on the keyboard, with pause and seek.
-* **Keeps time** with a metronome, at the tempo recordings are written at.
+* **Records** to a MIDI file, and keeps a configurable amount of time recorded to clip, so a lick is never lost.
+* **Plays MIDI files** play back MIDI files in the app, with pause and seek.
+* **Keeps time** with a metronome feature, can choose to keep sync with the MIDI recording tempo.
 
 ## Getting it
 
-Each release has, ready to run with no Python installed:
+Get the most recent release, ready to run installer or standalone:
 
 | System | Download |
 |---|---|
