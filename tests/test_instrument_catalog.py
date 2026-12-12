@@ -2,9 +2,11 @@
 
 import pytest
 from PySide6.QtCore import QSettings, Qt
+from PySide6.QtGui import QDesktopServices
 
 from pianoplayer import loader
 from pianoplayer.settings import (
+    BUNDLED_FOLDER_PREFIX,
     MEMORY_DOWNSCALE,
     MEMORY_LAZY,
     MEMORY_RAM,
@@ -207,8 +209,10 @@ def test_the_selector_lists_the_catalog_and_shows_what_is_loaded(library):
     assert box.instrument_paths() == paths(loader.catalog())
     assert box.instrument_combo.currentData() == current
     assert "Playing" in box.instrument_status.text()
-    assert box.folder_list.count() == 1
-    assert box.folder_list.item(0).data(Qt.ItemDataRole.UserRole) == library
+    # The bundled folder heads the list, then the ones added.
+    assert box.folder_list.count() == 2
+    assert box.folder_list.item(0).data(Qt.ItemDataRole.UserRole) == loader.ASSETS_DIR
+    assert box.folder_list.item(1).data(Qt.ItemDataRole.UserRole) == library
 
 
 def test_headings_and_separators_cannot_be_chosen(library):
@@ -276,12 +280,48 @@ def test_removing_a_folder_drops_its_instruments(library):
     loader.add_search_folder(library)
     box = dialog()
     assert library / "Upright.sfz" in box.instrument_paths()
-    box.folder_list.item(0).setSelected(True)
+    box.folder_list.item(1).setSelected(True)
     assert box.remove_folder_button.isEnabled()
     box.remove_folder_button.click()
     assert library / "Upright.sfz" not in box.instrument_paths()
-    assert box.folder_list.count() == 0
+    assert box.folder_list.count() == 1
     assert not box.remove_folder_button.isEnabled()
+
+
+def test_the_bundled_folder_is_listed_but_cannot_be_removed():
+    box = dialog()
+    assert box.folder_list.count() == 1
+    item = box.folder_list.item(0)
+    assert item.data(Qt.ItemDataRole.UserRole) == loader.ASSETS_DIR
+    assert item.text().startswith(BUNDLED_FOLDER_PREFIX)
+
+    item.setSelected(True)
+    assert not box.remove_folder_button.isEnabled()
+    assert box.open_folder_button.isEnabled()
+
+
+def test_open_folder_shows_the_selected_folder(library, monkeypatch):
+    opened = []
+    monkeypatch.setattr(
+        QDesktopServices, "openUrl", lambda url: opened.append(url.toLocalFile())
+    )
+    loader.add_search_folder(library)
+    box = dialog()
+    assert not box.open_folder_button.isEnabled()
+
+    box.folder_list.item(1).setSelected(True)
+    box.open_folder_button.click()
+
+    assert opened == [str(library)]
+
+
+def test_a_missing_folder_cannot_be_opened(tmp_path):
+    loader.add_search_folder(tmp_path / "gone")
+    box = dialog()
+    box.folder_list.item(1).setSelected(True)
+
+    assert not box.open_folder_button.isEnabled()
+    assert box.remove_folder_button.isEnabled()
 
 
 def test_an_empty_catalog_says_so(monkeypatch):

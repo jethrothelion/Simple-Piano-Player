@@ -3,8 +3,8 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QStandardPaths, Qt, Signal
-from PySide6.QtGui import QColor, QKeySequence
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
@@ -197,6 +197,10 @@ NO_INSTRUMENTS_TEXT = "No instruments found"
 INDENT = "    "
 
 #: Section titles in the instrument list, keyed by where the entries came from.
+#: What marks the bundled folder in the search-folder list. In front of
+#: the path, since the end of a long one is off the edge of the list.
+BUNDLED_FOLDER_PREFIX = "Bundled: "
+
 SOURCE_TITLES = {
     loader.SOURCE_BUNDLED: "Bundled",
     loader.SOURCE_FOLDER: "Search folders",
@@ -745,8 +749,9 @@ class SettingsDialog(QDialog):
 
         self.folder_list = QListWidget()
         self.folder_list.setToolTip(
-            "Folders searched for instruments, on top of the bundled one. "
-            "Every .sfz under them, however deep, is offered."
+            "Folders searched for instruments: the bundled one, which is "
+            "always searched, and the ones you add. Every .sfz under them, "
+            "however deep, is offered."
         )
         self.folder_list.setMaximumHeight(72)
         self.folder_list.itemSelectionChanged.connect(self._update_folder_buttons)
@@ -755,10 +760,17 @@ class SettingsDialog(QDialog):
         self.add_folder_button.clicked.connect(self._add_folder)
         self.remove_folder_button = QPushButton("Remove")
         self.remove_folder_button.clicked.connect(self._remove_folder)
+        self.open_folder_button = QPushButton("Open folder")
+        self.open_folder_button.setToolTip(
+            "Show the selected folder in the file manager, to put "
+            "instruments in it. Refresh finds them afterwards."
+        )
+        self.open_folder_button.clicked.connect(self._open_folder)
 
         folder_buttons = QHBoxLayout()
         folder_buttons.addWidget(self.add_folder_button)
         folder_buttons.addWidget(self.remove_folder_button)
+        folder_buttons.addWidget(self.open_folder_button)
         folder_buttons.addStretch()
 
         form = QFormLayout()
@@ -1086,10 +1098,17 @@ class SettingsDialog(QDialog):
         self._select_instrument(self._instrument)
 
         self.folder_list.clear()
-        for folder in loader.search_folders():
-            item = QListWidgetItem(str(folder))
+        # The bundled folder heads the list: it is searched like the others,
+        # and showing it is how it gets opened to put an instrument in.
+        for folder in (loader.ASSETS_DIR, *loader.search_folders()):
+            bundled = folder == loader.ASSETS_DIR
+            item = QListWidgetItem(
+                f"{BUNDLED_FOLDER_PREFIX if bundled else ''}{folder}"
+            )
             item.setData(Qt.ItemDataRole.UserRole, folder)
-            if not folder.is_dir():
+            if bundled:
+                item.setToolTip("Ships with PianoPlayer and is always searched.")
+            elif not folder.is_dir():
                 item.setForeground(QColor("gray"))
                 item.setToolTip("This folder is missing right now.")
             self.folder_list.addItem(item)
@@ -1160,12 +1179,29 @@ class SettingsDialog(QDialog):
             self.refresh_instruments()
 
     def _remove_folder(self) -> None:
-        for item in self.folder_list.selectedItems():
-            loader.remove_search_folder(item.data(Qt.ItemDataRole.UserRole))
+        for folder in self._selected_folders():
+            loader.remove_search_folder(folder)
         self.refresh_instruments()
 
+    def _open_folder(self) -> None:
+        """Show the selected folder in the file manager."""
+        for folder in self._selected_folders():
+            if folder.is_dir():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def _selected_folders(self) -> list[Path]:
+        return [
+            item.data(Qt.ItemDataRole.UserRole)
+            for item in self.folder_list.selectedItems()
+        ]
+
     def _update_folder_buttons(self) -> None:
-        self.remove_folder_button.setEnabled(bool(self.folder_list.selectedItems()))
+        selected = self._selected_folders()
+        # The bundled folder is not the user's to take off the list.
+        self.remove_folder_button.setEnabled(
+            bool(selected) and loader.ASSETS_DIR not in selected
+        )
+        self.open_folder_button.setEnabled(any(f.is_dir() for f in selected))
 
     def _update_instrument_status(self) -> None:
         count = len(self.instrument_paths())

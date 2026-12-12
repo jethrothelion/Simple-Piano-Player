@@ -7,8 +7,8 @@ are the app, and the sound is whichever SFZ is loaded.
 Splendid Grand Piano (a small 75 MB instrument) ships with it,
 so there is a piano the moment it opens.
 
-Other SFZs can be added by putting them in the instruments folder,
-which opens from the UI via *Settings > Instrument*.
+Other SFZs can be added in *Settings > Instrument*: **Add folder...**
+searches a folder of them, and **Browse...** opens a single one.
 
 ![Picture of app](Assets/Images/showcase.png)
 

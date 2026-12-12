@@ -44,7 +44,10 @@ sections:
   alone; run from source, a library dropped into that folder joins it.
 * **Search folders** -- every `.sfz`, however deep, under the folders added
   with **Add folder…** (a folder can be removed again with **Remove**; a
-  folder that has gone missing is greyed, not dropped). A file that another
+  folder that has gone missing is greyed, not dropped). The bundled folder
+  heads that list too, marked *Bundled*, and cannot be removed. **Open
+  folder** shows the selected folder in the file manager, to put
+  instruments in it. A file that another
   `.sfz` there pulls in with `#include` is a piece of an instrument, not
   one, and is left out: a big drum library keeps hundreds of those.
 * **Opened recently** -- the last ten files opened by hand through
