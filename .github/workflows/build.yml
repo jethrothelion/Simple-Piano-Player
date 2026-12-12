@@ -276,6 +276,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" archives/* \
-            --title "PianoPlayer $GITHUB_REF_NAME" \
-            --generate-notes
+          # A release made on the website already exists by the time its
+          # tag starts this run: that one keeps its title and notes and
+          # is given the files. A tag pushed by itself gets a new release.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" archives/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" archives/* \
+              --title "PianoPlayer $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
