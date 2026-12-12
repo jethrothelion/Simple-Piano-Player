@@ -68,15 +68,10 @@ or, equivalently:
 $ .venv/bin/python -m pianoplayer
 ```
 
-To list the visible MIDI ports without starting the UI:
-
-```console
-$ .venv/bin/python -c "from pianoplayer import midi; print(*midi.list_devices(), sep='\n')"
-```
 
 ## Documentation
 
-The rest is in [`docs/`](docs/):
+Extensive docs in [`docs/`](docs/):
 
 * [Using it](docs/instructions.md) -- instruments and adding any other SFZ,
   the typing keyboard, the wheels, knobs and presets, buttons and shortcuts,
