@@ -18,7 +18,9 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 app=$data/simple-piano-player
 launcher=$HOME/.local/bin/pianoplayer
 desktop=$data/applications/$APP_ID.desktop
-icon=$data/icons/hicolor/1024x1024/apps/$APP_ID.png
+# Where the first version of this script put the icon, a size folder the
+# icon theme does not list, so no desktop found it. Cleared if still there.
+old_icon=$data/icons/hicolor/1024x1024/apps/$APP_ID.png
 
 refresh_menus() {
     # Both are optional: a desktop finds the entry without them, only later.
@@ -32,7 +34,7 @@ refresh_menus() {
 
 uninstall() {
     rm -rf -- "$app"
-    rm -f -- "$launcher" "$desktop" "$icon"
+    rm -f -- "$launcher" "$desktop" "$old_icon"
     refresh_menus
     echo "Simple Piano Player has been removed."
 }
@@ -51,14 +53,18 @@ install_app() {
     # Over an older copy: cleared first, so a file a new version dropped
     # does not linger.
     rm -rf -- "$app"
-    mkdir -p "$app" "$(dirname "$launcher")" "$(dirname "$desktop")" "$(dirname "$icon")"
+    mkdir -p "$app" "$(dirname "$launcher")" "$(dirname "$desktop")"
     cp -a "$here/." "$app/"
 
     ln -sf "$app/PianoPlayer" "$launcher"
-    cp "$app/Assets/Images/icon.png" "$icon"
+    rm -f -- "$old_icon"
     # The menu entry names the program by its full path: ~/.local/bin is
-    # not on every desktop's PATH.
-    sed "s|^Exec=.*|Exec=\"$app/PianoPlayer\" %f|" "$here/$APP_ID.desktop" > "$desktop"
+    # not on every desktop's PATH. The icon too: the picture is 1024
+    # pixels, a size an icon theme has no folder for, and a path needs
+    # neither a theme nor its cache.
+    sed -e "s|^Exec=.*|Exec=\"$app/PianoPlayer\" %f|" \
+        -e "s|^Icon=.*|Icon=$app/Assets/Images/icon.png|" \
+        "$here/$APP_ID.desktop" > "$desktop"
     refresh_menus
 
     echo "Installed to $app"

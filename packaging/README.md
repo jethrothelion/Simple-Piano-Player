@@ -141,10 +141,14 @@ running app's taskbar icon comes from. Installing means copying two files:
 
 ```sh
 cp packaging/io.github.pianoplayer.PianoPlayer.desktop ~/.local/share/applications/
-cp Assets/Images/icon.png ~/.local/share/icons/hicolor/1024x1024/apps/io.github.pianoplayer.PianoPlayer.png
+cp Assets/Images/icon.png ~/.local/share/pixmaps/io.github.pianoplayer.PianoPlayer.png
 ```
 
-and making `Exec=` in the desktop file point at the program. The file's
+and making `Exec=` in the desktop file point at the program. The icon does
+not go in the icon theme's folders (`icons/hicolor/<size>/apps`): it is
+1024 pixels, the theme lists no folder of that size, and an icon put in
+one is never found. `install.sh` writes the icon's full path into the
+desktop file instead, and the packages use `/usr/share/pixmaps`. The file's
 name has to stay as it is: it matches `resources.APP_ID`, which is how the
 desktop ties a window to its icon.
 

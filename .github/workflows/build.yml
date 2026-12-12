@@ -204,13 +204,13 @@ jobs:
           root=build/deb
           mkdir -p "$root/DEBIAN" "$root/opt" "$root/usr/bin" \
             "$root/usr/share/applications" \
-            "$root/usr/share/icons/hicolor/1024x1024/apps"
+            "$root/usr/share/pixmaps"
           cp -r build/PianoPlayer.dist "$root/opt/pianoplayer"
           ln -s /opt/pianoplayer/PianoPlayer "$root/usr/bin/pianoplayer"
           cp packaging/io.github.pianoplayer.PianoPlayer.desktop \
             "$root/usr/share/applications/"
           cp Assets/Images/icon.png \
-            "$root/usr/share/icons/hicolor/1024x1024/apps/io.github.pianoplayer.PianoPlayer.png"
+            "$root/usr/share/pixmaps/io.github.pianoplayer.PianoPlayer.png"
           cat > "$root/DEBIAN/control" <<EOF
           Package: simple-piano-player
           Version: $VERSION

@@ -26,7 +26,6 @@ depends=(
     'dbus'
     'libxkbcommon-x11'
     'xcb-util-cursor'
-    'hicolor-icon-theme'
 )
 provides=('simple-piano-player')
 conflicts=('simple-piano-player')
@@ -48,6 +47,8 @@ package() {
     ln -s /opt/simple-piano-player/PianoPlayer "$pkgdir/usr/bin/pianoplayer"
     install -Dm644 "$srcdir/PianoPlayer/$_app_id.desktop" \
         "$pkgdir/usr/share/applications/$_app_id.desktop"
+    # pixmaps, not the icon theme: the picture is 1024 pixels, and the
+    # theme has no folder of that size, so an icon put in one is not found.
     install -Dm644 "$srcdir/PianoPlayer/Assets/Images/icon.png" \
-        "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/$_app_id.png"
+        "$pkgdir/usr/share/pixmaps/$_app_id.png"
 }
